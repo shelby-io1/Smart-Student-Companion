@@ -5,7 +5,18 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "plugins": ["expo-notifications"],
+    "plugins": [
+      "expo-notifications",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#4A90D9"
+        }
+      ]
+    ],
     "splash": {
       "backgroundColor": "#4A90D9"
     },
@@ -15,6 +26,12 @@
     },
     "android": {
       "package": "com.smartstudent.companion"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "30751bf5-7328-47ef-b903-b4f7b34600fb"
+      }
+    },
+    "owner": "shahikhanio1"
   }
 }
