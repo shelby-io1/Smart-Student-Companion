@@ -2,6 +2,7 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
+import { View } from 'react-native';
 import { useTheme } from '../utils/ThemeContext';
 
 import SplashScreen from '../screens/SplashScreen';
@@ -20,6 +21,7 @@ const HomeTabs = () => {
   const { theme } = useTheme();
   return (
     <Tab.Navigator
+      sceneContainerStyle={{ backgroundColor: theme.backgroundColor }}
       screenOptions={({ route }) => ({
         tabBarIcon: ({ focused, color, size }) => {
           let iconName;
@@ -33,8 +35,7 @@ const HomeTabs = () => {
         tabBarInactiveTintColor: theme.textMuted,
         tabBarStyle: {
           backgroundColor: theme.tabBarBg,
-          borderTopLeftRadius: 20,
-          borderTopRightRadius: 20,
+          borderTopWidth: 0,
           paddingTop: 8,
           paddingBottom: 8,
           height: 60,
@@ -44,6 +45,7 @@ const HomeTabs = () => {
           shadowOpacity: 0.1,
           shadowRadius: 8,
         },
+        tabBarBackground: () => <View style={{ flex: 1, backgroundColor: theme.tabBarBg }} />,
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '600',
