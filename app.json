@@ -25,13 +25,18 @@
       "bundleIdentifier": "com.smartstudent.companion"
     },
     "android": {
-      "package": "com.smartstudent.companion"
+      "package": "com.smartstudent.companion",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/splash-icon.png",
+        "backgroundColor": "#256B52"
+      }
     },
     "extra": {
       "eas": {
         "projectId": "30751bf5-7328-47ef-b903-b4f7b34600fb"
       }
     },
-    "owner": "shahikhanio1"
+    "owner": "shahikhanio1",
+    "icon": "./assets/splash-icon.png"
   }
 }
