@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
-import { onAuthStateChanged } from 'firebase/auth';
-import { auth } from '../services/firebase';
+import { onAuthStateChanged, reload } from 'firebase/auth';
+import { auth, logoutUser } from '../services/firebase';
 
 const SplashScreen = ({ navigation }) => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -23,8 +23,13 @@ const SplashScreen = ({ navigation }) => {
 
     const timer = setTimeout(() => {
       const unsubscribe = onAuthStateChanged(auth, (user) => {
-        navigation.replace(user ? 'Main' : 'Auth');
         unsubscribe();
+        const continueToApp = async () => {
+          if (user) await reload(user).catch(() => {});
+          if (user && !user.emailVerified) await logoutUser().catch(() => {});
+          navigation.replace(user?.emailVerified ? 'Main' : 'Auth');
+        };
+        continueToApp();
       });
     }, 1000);
 

@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { auth, getNotes, addNote, deleteNote } from '../services/firebase';
+import { auth, getNotes, addNote, updateNote, deleteNote } from '../services/firebase';
 import { useTheme } from '../utils/ThemeContext';
 
 const NotesScreen = () => {
@@ -19,6 +19,8 @@ const NotesScreen = () => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [errors, setErrors] = useState({});
+  const [editingNote, setEditingNote] = useState(null);
+  const [saving, setSaving] = useState(false);
 
   const loadNotes = useCallback(async () => {
     try {
@@ -51,19 +53,38 @@ const NotesScreen = () => {
     setErrors(fieldErrors);
     if (Object.keys(fieldErrors).length > 0) return;
 
+    setSaving(true);
     try {
       const user = auth.currentUser;
       if (user) {
-        await addNote(user.uid, title.trim(), description.trim());
+        if (editingNote) await updateNote(user.uid, editingNote.id, title.trim(), description.trim());
+        else await addNote(user.uid, title.trim(), description.trim());
         setTitle('');
         setDescription('');
+        setEditingNote(null);
         setErrors({});
         setModalVisible(false);
         await loadNotes();
       }
     } catch (error) {
-      Alert.alert('Error', 'Failed to add note');
-    }
+      Alert.alert('Error', editingNote ? 'Failed to update note' : 'Failed to add note');
+    } finally { setSaving(false); }
+  };
+
+  const openEditNote = (note) => {
+    setEditingNote(note);
+    setTitle(note.title || '');
+    setDescription(note.description || '');
+    setErrors({});
+    setModalVisible(true);
+  };
+
+  const closeNoteModal = () => {
+    setModalVisible(false);
+    setEditingNote(null);
+    setTitle('');
+    setDescription('');
+    setErrors({});
   };
 
   const handleDeleteNote = (noteId) => {
@@ -107,9 +128,14 @@ const NotesScreen = () => {
     <View style={s.noteCard}>
       <View style={s.noteHeader}>
         <Text style={s.noteTitle}>{item.title}</Text>
-        <TouchableOpacity onPress={() => handleDeleteNote(item.id)}>
-          <Ionicons name="trash-outline" size={18} color="#E17055" />
-        </TouchableOpacity>
+        <View style={s.noteActions}>
+          <TouchableOpacity style={s.noteAction} onPress={() => openEditNote(item)} accessibilityRole="button" accessibilityLabel={`Edit ${item.title}`}>
+            <Ionicons name="create-outline" size={19} color={theme.accent} />
+          </TouchableOpacity>
+          <TouchableOpacity style={s.noteAction} onPress={() => handleDeleteNote(item.id)} accessibilityRole="button" accessibilityLabel={`Delete ${item.title}`}>
+            <Ionicons name="trash-outline" size={18} color="#E17055" />
+          </TouchableOpacity>
+        </View>
       </View>
       <Text style={s.noteDesc}>{item.description}</Text>
       <Text style={s.noteTime}>{formatDate(item.timestamp)}</Text>
@@ -144,7 +170,7 @@ const NotesScreen = () => {
         />
       )}
 
-      <TouchableOpacity style={s.fab} onPress={() => setModalVisible(true)}>
+      <TouchableOpacity style={s.fab} onPress={() => { setEditingNote(null); setTitle(''); setDescription(''); setErrors({}); setModalVisible(true); }} accessibilityRole="button" accessibilityLabel="Add note">
         <Ionicons name="add" size={28} color="#FFF" />
       </TouchableOpacity>
 
@@ -152,8 +178,8 @@ const NotesScreen = () => {
         <View style={s.modalOverlay}>
           <View style={s.modalContent}>
             <View style={s.modalHeader}>
-              <Text style={s.modalTitle}>New Note</Text>
-              <TouchableOpacity onPress={() => { setModalVisible(false); setErrors({}); }}>
+              <Text style={s.modalTitle}>{editingNote ? 'Edit Note' : 'New Note'}</Text>
+              <TouchableOpacity onPress={closeNoteModal}>
                 <Ionicons name="close" size={24} color={theme.textSecondary} />
               </TouchableOpacity>
             </View>
@@ -181,8 +207,8 @@ const NotesScreen = () => {
             />
             {errors.description && <Text style={s.errorText}>{errors.description}</Text>}
 
-            <TouchableOpacity style={s.saveButton} onPress={handleAddNote}>
-              <Text style={s.saveButtonText}>Save Note</Text>
+            <TouchableOpacity style={s.saveButton} onPress={handleAddNote} disabled={saving}>
+              <Text style={s.saveButtonText}>{saving ? 'Saving...' : editingNote ? 'Save Changes' : 'Save Note'}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -216,6 +242,8 @@ const makeStyles = (theme) => StyleSheet.create({
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     marginBottom: 6,
   },
+  noteActions: { flexDirection: 'row', alignItems: 'center', marginLeft: 8 },
+  noteAction: { padding: 6, marginLeft: 4 },
   noteTitle: { fontSize: 16, fontWeight: '700', color: theme.textPrimary, flex: 1 },
   noteDesc: { fontSize: 14, color: theme.textSecondary, lineHeight: 20 },
   noteTime: { fontSize: 12, color: theme.textMuted, marginTop: 8 },

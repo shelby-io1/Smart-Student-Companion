@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { CommonActions } from '@react-navigation/native';
-import { loginUser } from '../services/firebase';
+import { loginUser, resendVerificationEmail } from '../services/firebase';
 import { validateEmail, validatePassword } from '../utils/validation';
 import { useTheme } from '../utils/ThemeContext';
 
@@ -18,8 +18,12 @@ const LoginScreen = ({ navigation }) => {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
+  const [verificationRequired, setVerificationRequired] = useState(false);
+  const [verificationMessage, setVerificationMessage] = useState('');
 
   const handleLogin = async () => {
+    setVerificationRequired(false);
+    setVerificationMessage('');
     const fieldErrors = {};
     if (!email.trim()) fieldErrors.email = 'Email is required';
     else if (!validateEmail(email)) fieldErrors.email = 'Invalid email format';
@@ -40,7 +44,10 @@ const LoginScreen = ({ navigation }) => {
       }
     } catch (error) {
       const fieldErrors = {};
-      if (error.code === 'auth/user-not-found') {
+      if (error.code === 'auth/email-not-verified') {
+        setVerificationRequired(true);
+        fieldErrors.email = error.message;
+      } else if (error.code === 'auth/user-not-found') {
         fieldErrors.email = 'No account found with this email';
       } else if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
         fieldErrors.password = 'Incorrect password';
@@ -48,6 +55,19 @@ const LoginScreen = ({ navigation }) => {
         Alert.alert('Error', 'Too many attempts. Try again later.');
       }
       setErrors(fieldErrors);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setLoading(true);
+    setVerificationMessage('');
+    try {
+      await resendVerificationEmail(email.trim(), password);
+      setVerificationMessage(`A new verification link was sent to ${email.trim()}.`);
+    } catch (error) {
+      setVerificationMessage(error.message || 'Could not resend the verification email.');
     } finally {
       setLoading(false);
     }
@@ -80,6 +100,8 @@ const LoginScreen = ({ navigation }) => {
             />
           </View>
           {errors.email && <Text style={s.errorText}>{errors.email}</Text>}
+          {verificationRequired && <TouchableOpacity onPress={handleResendVerification} disabled={loading} style={s.resendButton}><Text style={s.resendText}>Resend verification email</Text></TouchableOpacity>}
+          {verificationMessage ? <Text style={s.successText}>{verificationMessage}</Text> : null}
         </View>
 
         <View style={s.inputGroup}>
@@ -133,6 +155,9 @@ const makeStyles = (theme) => StyleSheet.create({
   inputIcon: { marginRight: 10 },
   input: { flex: 1, fontSize: 15, color: theme.textPrimary },
   errorText: { color: '#E17055', fontSize: 12, marginTop: 4, marginLeft: 4 },
+  resendButton: { alignSelf: 'flex-start', paddingVertical: 8 },
+  resendText: { color: theme.accent, fontSize: 13, fontWeight: '700' },
+  successText: { color: theme.success || '#00B894', fontSize: 12, marginTop: 4 },
   loginButton: {
     backgroundColor: theme.accent, borderRadius: 12, height: 52,
     justifyContent: 'center', alignItems: 'center', marginTop: 10,

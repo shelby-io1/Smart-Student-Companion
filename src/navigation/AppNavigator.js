@@ -10,9 +10,11 @@ import LoginScreen from '../screens/LoginScreen';
 import SignupScreen from '../screens/SignupScreen';
 import HomeScreen from '../screens/HomeScreen';
 import NotesScreen from '../screens/NotesScreen';
+import PlannerScreen from '../screens/PlannerScreen';
+import AssignmentScreen from '../screens/AssignmentScreen';
 import SettingsScreen from '../screens/SettingsScreen';
-import ExploreScreen from '../screens/ExploreScreen';
-import DetailScreen from '../screens/DetailScreen';
+import ProfileSettingsScreen from '../screens/ProfileSettingsScreen';
+import AppearanceSettingsScreen from '../screens/AppearanceSettingsScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -27,7 +29,8 @@ const HomeTabs = () => {
           let iconName;
           if (route.name === 'Home') iconName = focused ? 'home' : 'home-outline';
           else if (route.name === 'Notes') iconName = focused ? 'book' : 'book-outline';
-          else if (route.name === 'Explore') iconName = focused ? 'compass' : 'compass-outline';
+          else if (route.name === 'Planner') iconName = focused ? 'calendar' : 'calendar-outline';
+          else if (route.name === 'Assignments') iconName = focused ? 'checkbox' : 'checkbox-outline';
           else if (route.name === 'Settings') iconName = focused ? 'settings' : 'settings-outline';
           return <Ionicons name={iconName} size={size} color={color} />;
         },
@@ -54,8 +57,9 @@ const HomeTabs = () => {
       })}
     >
       <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Planner" component={PlannerScreen} />
+      <Tab.Screen name="Assignments" component={AssignmentScreen} />
       <Tab.Screen name="Notes" component={NotesScreen} />
-      <Tab.Screen name="Explore" component={ExploreScreen} />
       <Tab.Screen name="Settings" component={SettingsScreen} />
     </Tab.Navigator>
   );
@@ -79,11 +83,8 @@ const AppNavigator = ({ initialRoute = 'Splash' }) => {
       <Stack.Screen name="Splash" component={SplashScreen} />
       <Stack.Screen name="Auth" component={AuthStack} />
       <Stack.Screen name="Main" component={HomeTabs} />
-      <Stack.Screen
-        name="Detail"
-        component={DetailScreen}
-        options={{ animation: 'slide_from_right' }}
-      />
+      <Stack.Screen name="ProfileSettings" component={ProfileSettingsScreen} options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="AppearanceSettings" component={AppearanceSettingsScreen} options={{ animation: 'slide_from_right' }} />
     </Stack.Navigator>
   );
 };

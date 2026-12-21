@@ -4,7 +4,6 @@ import {
   Platform, TouchableOpacity, Alert, ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { CommonActions } from '@react-navigation/native';
 import { registerUser } from '../services/firebase';
 import { validateEmail, validatePassword } from '../utils/validation';
 import { useTheme } from '../utils/ThemeContext';
@@ -18,6 +17,7 @@ const SignupScreen = ({ navigation }) => {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
+  const [verificationSent, setVerificationSent] = useState(false);
 
   const handleSignup = async () => {
     const fieldErrors = {};
@@ -34,12 +34,9 @@ const SignupScreen = ({ navigation }) => {
     setLoading(true);
     try {
       await registerUser(email.trim(), password);
-      const parentNav = navigation.getParent();
-      if (parentNav) {
-        parentNav.dispatch(CommonActions.reset({ index: 0, routes: [{ name: 'Main' }] }));
-      } else {
-        navigation.navigate('Main');
-      }
+      setVerificationSent(true);
+      setPassword('');
+      setConfirmPassword('');
     } catch (error) {
       const fieldErrors = {};
       if (error.code === 'auth/email-already-in-use') {
@@ -48,12 +45,30 @@ const SignupScreen = ({ navigation }) => {
         fieldErrors.password = 'Password is too weak';
       } else if (error.code === 'auth/invalid-email') {
         fieldErrors.email = 'Invalid email address';
+      } else {
+        fieldErrors.general = error.message || 'Could not create your account or send the verification email.';
       }
       setErrors(fieldErrors);
     } finally {
       setLoading(false);
     }
   };
+
+  if (verificationSent) {
+    return <View style={s.container}>
+      <View style={s.verificationContent}>
+        <View style={s.verificationIcon}><Ionicons name="mail-open-outline" size={38} color="#FFF" /></View>
+        <Text style={s.welcomeText}>Check your email</Text>
+        <Text style={s.verificationText}>Firebase sent a verification link to</Text>
+        <Text style={s.verificationEmail}>{email.trim()}</Text>
+        <Text style={s.verificationText}>Open the link, then return here and sign in with your email and password.</Text>
+        <TouchableOpacity style={[s.signupButton, s.verificationButton]} onPress={() => navigation.navigate('Login')}>
+          <Text style={s.signupButtonText}>Continue to Sign In</Text>
+          <Ionicons name="arrow-forward" size={19} color="#FFF" />
+        </TouchableOpacity>
+      </View>
+    </View>;
+  }
 
   return (
     <KeyboardAvoidingView
@@ -66,6 +81,7 @@ const SignupScreen = ({ navigation }) => {
       </View>
 
       <View style={s.form}>
+        {errors.general && <Text style={s.errorText}>{errors.general}</Text>}
         <View style={s.inputGroup}>
           <Text style={s.label}>Email</Text>
           <View style={[s.inputWrapper, errors.email && s.inputError]}>
@@ -139,6 +155,10 @@ const makeStyles = (theme) => StyleSheet.create({
   welcomeText: { fontSize: 32, fontWeight: '800', color: theme.textPrimary },
   subtitle: { fontSize: 16, color: theme.textSecondary, marginTop: 8 },
   form: { flex: 1, paddingHorizontal: 30 },
+  verificationContent: { flex: 1, alignItems: 'center', paddingHorizontal: 30, paddingTop: 100 },
+  verificationIcon: { width: 76, height: 76, borderRadius: 24, backgroundColor: theme.accent, alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
+  verificationText: { color: theme.textSecondary, fontSize: 15, lineHeight: 23, textAlign: 'center', marginTop: 12 },
+  verificationEmail: { color: theme.textPrimary, fontSize: 16, fontWeight: '700', textAlign: 'center', marginTop: 5 },
   inputGroup: { marginBottom: 20 },
   label: { fontSize: 14, fontWeight: '600', color: theme.textPrimary, marginBottom: 8 },
   inputWrapper: {
@@ -158,6 +178,7 @@ const makeStyles = (theme) => StyleSheet.create({
     shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 6,
   },
   signupButtonText: { color: '#FFF', fontSize: 16, fontWeight: '700' },
+  verificationButton: { width: '100%', flexDirection: 'row', gap: 10, paddingHorizontal: 18 },
   loginLink: { alignItems: 'center', marginTop: 24 },
   loginText: { fontSize: 14, color: theme.textSecondary },
   loginHighlight: { color: theme.accent, fontWeight: '700' },

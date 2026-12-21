@@ -1,9 +1,9 @@
 import { initializeApp, getApps } from 'firebase/app';
 import {
   getAuth, createUserWithEmailAndPassword,
-  signInWithEmailAndPassword, signOut,
+  signInWithEmailAndPassword, sendEmailVerification, reload, signOut,
 } from 'firebase/auth';
-import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, query, orderBy, serverTimestamp } from 'firebase/firestore';
+import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, query, orderBy, serverTimestamp, updateDoc } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyAmaL4JhMBNX6YYwESxjekCdd9jNmiJYGY',
@@ -21,12 +21,42 @@ export const db = getFirestore(app);
 
 export const registerUser = async (email, password) => {
   const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+  try {
+    await sendEmailVerification(userCredential.user);
+  } catch (error) {
+    await signOut(auth).catch(() => {});
+    throw error;
+  }
+  await signOut(auth);
   return userCredential.user;
 };
 
 export const loginUser = async (email, password) => {
   const userCredential = await signInWithEmailAndPassword(auth, email, password);
+  await reload(userCredential.user);
+  if (!userCredential.user.emailVerified) {
+    await signOut(auth);
+    const error = new Error('Verify your email using the link Firebase sent before signing in.');
+    error.code = 'auth/email-not-verified';
+    throw error;
+  }
   return userCredential.user;
+};
+
+export const resendVerificationEmail = async (email, password) => {
+  const userCredential = await signInWithEmailAndPassword(auth, email, password);
+  await reload(userCredential.user);
+  if (userCredential.user.emailVerified) {
+    await signOut(auth);
+    const error = new Error('This email is already verified. Sign in with your email and password.');
+    error.code = 'auth/email-already-verified';
+    throw error;
+  }
+  try {
+    await sendEmailVerification(userCredential.user);
+  } finally {
+    await signOut(auth);
+  }
 };
 
 export const logoutUser = async () => {
@@ -48,4 +78,12 @@ export const getNotes = async (userId) => {
 
 export const deleteNote = async (userId, noteId) => {
   await deleteDoc(doc(db, 'users', userId, 'notes', noteId));
+};
+
+export const updateNote = async (userId, noteId, title, description) => {
+  await updateDoc(doc(db, 'users', userId, 'notes', noteId), {
+    title,
+    description,
+    updatedAt: serverTimestamp(),
+  });
 };
